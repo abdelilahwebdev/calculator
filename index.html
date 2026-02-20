@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculator</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    
+    .calc-btn {
+      transition: all 0.15s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .calc-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 50%);
+      pointer-events: none;
+    }
+    
+    .calc-btn:hover {
+      transform: translateY(-2px);
+    }
+    
+    .calc-btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+    
+    .number-btn:hover {
+      box-shadow: 0 8px 25px -5px rgba(0,0,0,0.3);
+    }
+    
+    .operator-btn:hover {
+      box-shadow: 0 8px 25px -5px rgba(251, 146, 60, 0.4);
+    }
+    
+    .equals-btn:hover {
+      box-shadow: 0 8px 25px -5px rgba(34, 197, 94, 0.5);
+    }
+    
+    .display-glow {
+      box-shadow: inset 0 2px 20px rgba(0,0,0,0.3), 0 0 40px rgba(34, 197, 94, 0.1);
+    }
+    
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .animate-in {
+      animation: slideIn 0.5s ease forwards;
+    }
+    
+    .btn-row:nth-child(1) { animation-delay: 0.1s; }
+    .btn-row:nth-child(2) { animation-delay: 0.15s; }
+    .btn-row:nth-child(3) { animation-delay: 0.2s; }
+    .btn-row:nth-child(4) { animation-delay: 0.25s; }
+    .btn-row:nth-child(5) { animation-delay: 0.3s; }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full m-0 overflow-auto">
+  <div id="app-container" class="min-h-full w-full flex items-center justify-center p-4 md:p-8" style="background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 50%, #16213e 100%);"><!-- Decorative elements -->
+   <div class="fixed top-0 left-0 w-full h-full pointer-events-none overflow-hidden">
+    <div class="absolute top-20 left-10 w-72 h-72 rounded-full opacity-10" style="background: radial-gradient(circle, #22c55e 0%, transparent 70%);"></div>
+    <div class="absolute bottom-20 right-10 w-96 h-96 rounded-full opacity-10" style="background: radial-gradient(circle, #fb923c 0%, transparent 70%);"></div>
+   </div>
+   <main class="relative z-10 w-full max-w-sm"><!-- Calculator Container -->
+    <div class="rounded-3xl p-6 md:p-8" style="background: linear-gradient(145deg, #1e1e2f 0%, #252540 100%); box-shadow: 0 25px 80px -20px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.05);"><!-- Header -->
+     <header class="text-center mb-6">
+      <h1 id="app-title" class="text-lg font-medium tracking-wider" style="font-family: 'DM Sans', sans-serif; color: #6b7280;">Calculator</h1>
+     </header><!-- Display -->
+     <div class="display-glow rounded-2xl p-5 mb-6" style="background: linear-gradient(145deg, #0d0d15 0%, #151520 100%);">
+      <div id="expression" class="text-right text-sm mb-2 h-5 truncate" style="font-family: 'Space Mono', monospace; color: #6b7280;"></div>
+      <div id="display" class="text-right text-4xl md:text-5xl font-bold truncate" style="font-family: 'Space Mono', monospace; color: #22c55e;">
+       0
+      </div>
+     </div><!-- Button Grid -->
+     <div class="grid grid-cols-4 gap-3"><!-- Row 1 -->
+      <div class="btn-row contents opacity-0 animate-in"><button onclick="clearAll()" class="calc-btn rounded-xl py-4 text-lg font-semibold" style="font-family: 'DM Sans', sans-serif; background: linear-gradient(145deg, #374151 0%, #4b5563 100%); color: #f9fafb;">AC</button> <button onclick="toggleSign()" class="calc-btn rounded-xl py-4 text-lg font-semibold" style="font-family: 'DM Sans', sans-serif; background: linear-gradient(145deg, #374151 0%, #4b5563 100%); color: #f9fafb;">±</button> <button onclick="inputPercent()" class="calc-btn rounded-xl py-4 text-lg font-semibold" style="font-family: 'DM Sans', sans-serif; background: linear-gradient(145deg, #374151 0%, #4b5563 100%); color: #f9fafb;">%</button> <button onclick="inputOperator('/')" class="calc-btn operator-btn rounded-xl py-4 text-xl font-bold" style="font-family: 'Space Mono', monospace; background: linear-gradient(145deg, #ea580c 0%, #fb923c 100%); color: #fff;">÷</button>
+      </div><!-- Row 2 -->
+      <div class="btn-row contents opacity-0 animate-in"><button onclick="inputNumber('7')" class="calc-btn number-btn rounded-xl py-4 text-xl font-semibold" style="font-family: 'Space Mono', monospace; background: linear-gradient(145deg, #2a2a3d 0%, #353550 100%); color: #f9fafb;">7</button> <button onclick="inputNumber('8')" class="calc-btn number-btn rounded-xl py-4 text-xl font-semibold" style="font-family: 'Space Mono', monospace; background: linear-gradient(145deg, #2a2a3d 0%, #353550 100%); color: #f9fafb;">8</button> <button onclick="inputNumber('9')" class="calc-btn number-btn rounded-xl py-4 text-xl font-semibold" style="font-family: 'Space Mono', monospace; background: linear-gradient(145deg, #2a2a3d 0%, #353550 100%); color: #f9fafb;">9</button> <button onclick="inputOperator('*')" class="calc-btn operator-btn rounded-xl py-4 text-xl font-bold" style="font-family: 'Space Mono', monospace; background: linear-gradient(145deg, #ea580c 0%, #fb923c 100%); color: #fff;">×</button>
+      </div><!-- Row 3 -->
+      <div class="btn-row contents opacity-0 animate-in"><button onclick="inputNumber('4')" class="calc-btn number-btn rounded-xl py-4 text-xl font-semibold" style="font-family: 'Space Mono', monospace; background: linear-gradient(145deg, #2a2a3d 0%, #353550 100%); color: #f9fafb;">4</button> <button onclick="inputNumber('5')" class="calc-btn number-btn rounded-xl py-4 text-xl font-semibold" style="font-family: 'Space Mono', monospace; background: linear-gradient(145deg, #2a2a3d 0%, #353550 100%); color: #f9fafb;">5</button> <button onclick="inputNumber('6')" class="calc-btn number-btn rounded-xl py-4 text-xl font-semibold" style="font-family: 'Space Mono', monospace; background: linear-gradient(145deg, #2a2a3d 0%, #353550 100%); color: #f9fafb;">6</button> <button onclick="inputOperator('-')" class="calc-btn operator-btn rounded-xl py-4 text-xl font-bold" style="font-family: 'Space Mono', monospace; background: linear-gradient(145deg, #ea580c 0%, #fb923c 100%); color: #fff;">−</button>
+      </div><!-- Row 4 -->
+      <div class="btn-row contents opacity-0 animate-in"><button onclick="inputNumber('1')" class="calc-btn number-btn rounded-xl py-4 text-xl font-semibold" style="font-family: 'Space Mono', monospace; background: linear-gradient(145deg, #2a2a3d 0%, #353550 100%); color: #f9fafb;">1</button> <button onclick="inputNumber('2')" class="calc-btn number-btn rounded-xl py-4 text-xl font-semibold" style="font-family: 'Space Mono', monospace; background: linear-gradient(145deg, #2a2a3d 0%, #353550 100%); color: #f9fafb;">2</button> <button onclick="inputNumber('3')" class="calc-btn number-btn rounded-xl py-4 text-xl font-semibold" style="font-family: 'Space Mono', monospace; background: linear-gradient(145deg, #2a2a3d 0%, #353550 100%); color: #f9fafb;">3</button> <button onclick="inputOperator('+')" class="calc-btn operator-btn rounded-xl py-4 text-xl font-bold" style="font-family: 'Space Mono', monospace; background: linear-gradient(145deg, #ea580c 0%, #fb923c 100%); color: #fff;">+</button>
+      </div><!-- Row 5 -->
+      <div class="btn-row contents opacity-0 animate-in"><button onclick="inputNumber('0')" class="calc-btn number-btn col-span-2 rounded-xl py-4 text-xl font-semibold" style="font-family: 'Space Mono', monospace; background: linear-gradient(145deg, #2a2a3d 0%, #353550 100%); color: #f9fafb;">0</button> <button onclick="inputDecimal()" class="calc-btn number-btn rounded-xl py-4 text-xl font-semibold" style="font-family: 'Space Mono', monospace; background: linear-gradient(145deg, #2a2a3d 0%, #353550 100%); color: #f9fafb;">.</button> <button onclick="calculate()" class="calc-btn equals-btn rounded-xl py-4 text-xl font-bold" style="font-family: 'Space Mono', monospace; background: linear-gradient(145deg, #16a34a 0%, #22c55e 100%); color: #fff;">=</button>
+      </div>
+     </div>
+    </div><!-- Keyboard hint -->
+    <p class="text-center mt-6 text-xs" style="color: #4b5563; font-family: 'DM Sans', sans-serif;">Use keyboard for quick input</p>
+   </main>
+  </div>
+  <script>
+    // Calculator state
+    let currentValue = '0';
+    let previousValue = '';
+    let operator = '';
+    let shouldResetDisplay = false;
+    let expression = '';
+
+    // Default config
+    const defaultConfig = {
+      app_title: 'Calculator',
+      background_color: '#0f0f1a',
+      surface_color: '#1e1e2f',
+      text_color: '#f9fafb',
+      primary_action_color: '#22c55e',
+      secondary_action_color: '#fb923c',
+      font_family: 'DM Sans',
+      font_size: 16
+    };
+
+    // DOM elements
+    const displayEl = document.getElementById('display');
+    const expressionEl = document.getElementById('expression');
+    const appTitle = document.getElementById('app-title');
+    const appContainer = document.getElementById('app-container');
+
+    // Update display
+    function updateDisplay() {
+      displayEl.textContent = formatNumber(currentValue);
+      expressionEl.textContent = expression;
+    }
+
+    // Format number for display
+    function formatNumber(num) {
+      if (num === 'Error') return num;
+      const n = parseFloat(num);
+      if (isNaN(n)) return '0';
+      if (num.includes('.') && !num.includes('e')) {
+        return num.length > 12 ? parseFloat(num).toPrecision(10) : num;
+      }
+      if (Math.abs(n) >= 1e12 || (Math.abs(n) < 1e-6 && n !== 0)) {
+        return n.toExponential(5);
+      }
+      return n.toLocaleString('en-US', { maximumFractionDigits: 10 });
+    }
+
+    // Input number
+    function inputNumber(num) {
+      if (shouldResetDisplay) {
+        currentValue = num;
+        shouldResetDisplay = false;
+      } else {
+        currentValue = currentValue === '0' ? num : currentValue + num;
+      }
+      if (currentValue.replace(/[-.]/g, '').length > 15) return;
+      updateDisplay();
+    }
+
+    // Input decimal
+    function inputDecimal() {
+      if (shouldResetDisplay) {
+        currentValue = '0.';
+        shouldResetDisplay = false;
+      } else if (!currentValue.includes('.')) {
+        currentValue += '.';
+      }
+      updateDisplay();
+    }
+
+    // Input operator
+    function inputOperator(op) {
+      if (operator && !shouldResetDisplay) {
+        calculate();
+      }
+      previousValue = currentValue;
+      operator = op;
+      shouldResetDisplay = true;
+      const opSymbol = { '+': '+', '-': '−', '*': '×', '/': '÷' }[op];
+      expression = `${formatNumber(previousValue)} ${opSymbol}`;
+      updateDisplay();
+    }
+
+    // Calculate result
+    function calculate() {
+      if (!operator || shouldResetDisplay) return;
+      
+      const prev = parseFloat(previousValue);
+      const current = parseFloat(currentValue);
+      let result;
+
+      switch (operator) {
+        case '+': result = prev + current; break;
+        case '-': result = prev - current; break;
+        case '*': result = prev * current; break;
+        case '/': result = current === 0 ? 'Error' : prev / current; break;
+      }
+
+      const opSymbol = { '+': '+', '-': '−', '*': '×', '/': '÷' }[operator];
+      expression = `${formatNumber(previousValue)} ${opSymbol} ${formatNumber(currentValue)} =`;
+      
+      currentValue = result === 'Error' ? 'Error' : String(result);
+      operator = '';
+      previousValue = '';
+      shouldResetDisplay = true;
+      updateDisplay();
+    }
+
+    // Clear all
+    function clearAll() {
+      currentValue = '0';
+      previousValue = '';
+      operator = '';
+      shouldResetDisplay = false;
+      expression = '';
+      updateDisplay();
+    }
+
+    // Toggle sign
+    function toggleSign() {
+      if (currentValue !== '0' && currentValue !== 'Error') {
+        currentValue = currentValue.startsWith('-') 
+          ? currentValue.slice(1) 
+          : '-' + currentValue;
+        updateDisplay();
+      }
+    }
+
+    // Percent
+    function inputPercent() {
+      currentValue = String(parseFloat(currentValue) / 100);
+      updateDisplay();
+    }
+
+    // Keyboard support
+    document.addEventListener('keydown', (e) => {
+      if (e.key >= '0' && e.key <= '9') inputNumber(e.key);
+      else if (e.key === '.') inputDecimal();
+      else if (e.key === '+' || e.key === '-' || e.key === '*' || e.key === '/') inputOperator(e.key);
+      else if (e.key === 'Enter' || e.key === '=') calculate();
+      else if (e.key === 'Escape' || e.key === 'c' || e.key === 'C') clearAll();
+      else if (e.key === 'Backspace') {
+        currentValue = currentValue.length > 1 ? currentValue.slice(0, -1) : '0';
+        updateDisplay();
+      }
+      else if (e.key === '%') inputPercent();
+    });
+
+    // Config change handler
+    async function onConfigChange(config) {
+      const title = config.app_title || defaultConfig.app_title;
+      const bgColor = config.background_color || defaultConfig.background_color;
+      const surfaceColor = config.surface_color || defaultConfig.surface_color;
+      const textColor = config.text_color || defaultConfig.text_color;
+      const primaryColor = config.primary_action_color || defaultConfig.primary_action_color;
+      const secondaryColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+      const fontFamily = config.font_family || defaultConfig.font_family;
+      const fontSize = config.font_size || defaultConfig.font_size;
+
+      // Update title
+      appTitle.textContent = title;
+      
+      // Update fonts
+      const fontStack = `${fontFamily}, 'DM Sans', sans-serif`;
+      appTitle.style.fontFamily = fontStack;
+      
+      // Update font sizes proportionally
+      appTitle.style.fontSize = `${fontSize * 1.125}px`;
+      displayEl.style.fontSize = `${fontSize * 2.5}px`;
+      expressionEl.style.fontSize = `${fontSize * 0.875}px`;
+      
+      // Update colors
+      appContainer.style.background = `linear-gradient(135deg, ${bgColor} 0%, ${surfaceColor} 100%)`;
+      displayEl.style.color = primaryColor;
+      
+      // Update operator buttons
+      document.querySelectorAll('.operator-btn').forEach(btn => {
+        btn.style.background = `linear-gradient(145deg, ${secondaryColor} 0%, ${secondaryColor}dd 100%)`;
+      });
+      
+      // Update equals button
+      document.querySelectorAll('.equals-btn').forEach(btn => {
+        btn.style.background = `linear-gradient(145deg, ${primaryColor}cc 0%, ${primaryColor} 100%)`;
+      });
+      
+      // Update number buttons text
+      document.querySelectorAll('.number-btn, .calc-btn').forEach(btn => {
+        btn.style.color = textColor;
+      });
+    }
+
+    // Map to capabilities
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [
+          {
+            get: () => config.background_color || defaultConfig.background_color,
+            set: (value) => { config.background_color = value; window.elementSdk.setConfig({ background_color: value }); }
+          },
+          {
+            get: () => config.surface_color || defaultConfig.surface_color,
+            set: (value) => { config.surface_color = value; window.elementSdk.setConfig({ surface_color: value }); }
+          },
+          {
+            get: () => config.text_color || defaultConfig.text_color,
+            set: (value) => { config.text_color = value; window.elementSdk.setConfig({ text_color: value }); }
+          },
+          {
+            get: () => config.primary_action_color || defaultConfig.primary_action_color,
+            set: (value) => { config.primary_action_color = value; window.elementSdk.setConfig({ primary_action_color: value }); }
+          },
+          {
+            get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+            set: (value) => { config.secondary_action_color = value; window.elementSdk.setConfig({ secondary_action_color: value }); }
+          }
+        ],
+        borderables: [],
+        fontEditable: {
+          get: () => config.font_family || defaultConfig.font_family,
+          set: (value) => { config.font_family = value; window.elementSdk.setConfig({ font_family: value }); }
+        },
+        fontSizeable: {
+          get: () => config.font_size || defaultConfig.font_size,
+          set: (value) => { config.font_size = value; window.elementSdk.setConfig({ font_size: value }); }
+        }
+      };
+    }
+
+    // Map to edit panel values
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ['app_title', config.app_title || defaultConfig.app_title]
+      ]);
+    }
+
+    // Initialize SDK
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities,
+        mapToEditPanelValues
+      });
+    }
+
+    // Initial display
+    updateDisplay();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9d0e988061f483cc',t:'MTc3MTU5NjcxMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
